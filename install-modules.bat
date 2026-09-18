@@ -3,10 +3,10 @@ title EE GNDEC — Enable Backend Modules
 color 0B
 
 echo.
-echo  ╔══════════════════════════════════════════════════════╗
-echo  ║    EE GNDEC — Installing Backend API Modules        ║
-echo  ║    Notices / Events / Research / Labs               ║
-echo  ╚══════════════════════════════════════════════════════╝
+echo  ╔══════════════════════════════════════════════════════════╗
+echo  ║    EE GNDEC — Installing Backend API Modules            ║
+echo  ║    Notices / Events / Research / Labs / Media           ║
+echo  ╚══════════════════════════════════════════════════════════╝
 echo.
 
 set DRUPAL_ROOT=%~dp0ee-gndec-website
@@ -42,13 +42,13 @@ echo [3/4] Ensuring database exists...
 "%MARIADB_BIN%\mysql.exe" -u root -proot -e "CREATE DATABASE IF NOT EXISTS ee_gndec CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;" 2>NUL
 echo       Database 'ee_gndec' ready.
 
-:: ── Step 4: Enable all 4 modules via Drush ──────────────────────────────
+:: ── Step 4: Enable all 5 modules via Drush ──────────────────────────────
 echo [4/4] Installing backend API modules...
 echo.
-echo   Installing: ee_notices, ee_events, ee_research, ee_labs
+echo   Installing: ee_notices, ee_events, ee_research, ee_labs, ee_media
 echo.
 
-"%PHP_BIN%\php.exe" "%DRUSH%" --root="%WEB%" pm:install ee_notices ee_events ee_research ee_labs -y
+"%PHP_BIN%\php.exe" "%DRUSH%" --root="%WEB%" pm:install ee_notices ee_events ee_research ee_labs ee_media -y
 
 if errorlevel 1 (
   echo.
@@ -56,21 +56,24 @@ if errorlevel 1 (
   "%PHP_BIN%\php.exe" "%DRUSH%" --root="%WEB%" cache:rebuild
 ) else (
   echo.
-  echo  ╔══════════════════════════════════════════════════════╗
-  echo  ║  ✅  All 4 backend modules installed successfully!  ║
-  echo  ╠══════════════════════════════════════════════════════╣
-  echo  ║  API Endpoints now available:                       ║
-  echo  ║    http://127.0.0.1:8080/api/notices                ║
-  echo  ║    http://127.0.0.1:8080/api/events                 ║
-  echo  ║    http://127.0.0.1:8080/api/research               ║
-  echo  ║    http://127.0.0.1:8080/api/labs                   ║
-  echo  ╠══════════════════════════════════════════════════════╣
-  echo  ║  Admin UI:                                          ║
-  echo  ║    /admin/ee-gndec/notices                          ║
-  echo  ║    /admin/ee-gndec/events                           ║
-  echo  ║    /admin/ee-gndec/research                         ║
-  echo  ║    /admin/ee-gndec/labs                             ║
-  echo  ╚══════════════════════════════════════════════════════╝
+  echo  ╔══════════════════════════════════════════════════════════╗
+  echo  ║  ✅  All 5 backend modules installed successfully!    ║
+  echo  ╠══════════════════════════════════════════════════════════╣
+  echo  ║  API Endpoints now available:                          ║
+  echo  ║    http://127.0.0.1:8080/api/notices                   ║
+  echo  ║    http://127.0.0.1:8080/api/events                    ║
+  echo  ║    http://127.0.0.1:8080/api/research                  ║
+  echo  ║    http://127.0.0.1:8080/api/labs                      ║
+  echo  ║    http://127.0.0.1:8080/api/media                     ║
+  echo  ║    http://127.0.0.1:8080/api/media/module/{ref}        ║
+  echo  ╠══════════════════════════════════════════════════════════╣
+  echo  ║  Admin UI:                                             ║
+  echo  ║    /admin/ee-gndec/notices                             ║
+  echo  ║    /admin/ee-gndec/events                              ║
+  echo  ║    /admin/ee-gndec/research                            ║
+  echo  ║    /admin/ee-gndec/labs                                ║
+  echo  ║    /admin/ee-gndec/media   ← NEW (Kishan)              ║
+  echo  ╚══════════════════════════════════════════════════════════╝
 )
 
 echo.
