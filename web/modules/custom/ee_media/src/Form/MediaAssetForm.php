@@ -291,6 +291,11 @@ class MediaAssetForm extends FormBase {
     $oldFid = $existingAsset ? (int) ($existingAsset->fid ?? 0) : 0;
     $oldFileUrl = $existingAsset ? (string) $existingAsset->file_url : '';
 
+    // Do not pile on a missing-source error if ManagedFile already failed upload validation.
+    if (empty($fids) && $form_state->getError($form['uploaded_file'])) {
+      return;
+    }
+
     if (empty($fids) && $fileUrl === '') {
       $form_state->setErrorByName('uploaded_file', $this->t('Please upload a file or provide a File URL.'));
       $form_state->setErrorByName('file_url', $this->t('Provide a File URL if no file is uploaded.'));
@@ -389,6 +394,10 @@ class MediaAssetForm extends FormBase {
         $fileSizeKb = $sizeBytes > 0 ? max(1, (int) ceil($sizeBytes / 1024)) : 0;
         $ext = strtolower(pathinfo((string) $managedFile->getFilename(), PATHINFO_EXTENSION));
         $fileType = $this->mediaValidation->detectFileType($ext);
+      }
+      else {
+        $this->messenger()->addError($this->t('The uploaded file could not be loaded for saving.'));
+        return;
       }
     }
 

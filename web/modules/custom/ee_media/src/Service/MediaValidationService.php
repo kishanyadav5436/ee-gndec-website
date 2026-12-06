@@ -560,7 +560,7 @@ class MediaValidationService {
     $trimmedLower = ltrim(strtolower($head));
     if (
       str_contains($trimmedLower, '<?php') ||
-      str_contains($trimmedLower, '<?=') ||
+      str_starts_with($trimmedLower, '<?=') ||
       str_starts_with($trimmedLower, '<html') ||
       str_starts_with($trimmedLower, '<!doctype html') ||
       str_starts_with($trimmedLower, '<script') ||

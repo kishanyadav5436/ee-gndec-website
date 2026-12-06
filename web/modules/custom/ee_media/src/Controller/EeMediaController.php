@@ -139,17 +139,37 @@ class EeMediaController extends ControllerBase {
   }
 
   /**
+   * Safely reads a scalar query parameter, distinguishing non-scalar inputs.
+   *
+   * @return array{present: bool, valid: bool, value: string}
+   */
+  private function readQueryScalar(Request $request, string $key): array {
+    $all = $request->query->all();
+    if (!array_key_exists($key, $all)) {
+      return ['present' => FALSE, 'valid' => TRUE, 'value' => ''];
+    }
+    $raw = $all[$key];
+    if ($raw === NULL) {
+      return ['present' => TRUE, 'valid' => TRUE, 'value' => ''];
+    }
+    if (!is_scalar($raw)) {
+      return ['present' => TRUE, 'valid' => FALSE, 'value' => ''];
+    }
+    return ['present' => TRUE, 'valid' => TRUE, 'value' => (string) $raw];
+  }
+
+  /**
    * Parses and validates a positive integer limit query parameter.
    */
   private function parseLimit(Request $request, int $default, int $max): ?int {
-    if (!$request->query->has('limit')) {
+    $param = $this->readQueryScalar($request, 'limit');
+    if (!$param['present']) {
       return $default;
     }
-    $raw = (string) $request->query->get('limit', '');
-    if (!ctype_digit($raw)) {
+    if (!$param['valid'] || !ctype_digit($param['value'])) {
       return NULL;
     }
-    $limit = (int) $raw;
+    $limit = (int) $param['value'];
     if ($limit < 1) {
       return NULL;
     }
@@ -173,14 +193,19 @@ class EeMediaController extends ControllerBase {
       return $this->json(['status' => 'error', 'message' => 'Invalid limit parameter.'], 400);
     }
 
-    $moduleRef = $request->query->get('module_ref');
-    if ($moduleRef !== NULL && $moduleRef !== '' && !in_array($moduleRef, self::VALID_MODULES, TRUE)) {
+    $moduleParam = $this->readQueryScalar($request, 'module_ref');
+    if (!$moduleParam['valid'] || ($moduleParam['value'] !== '' && !in_array($moduleParam['value'], self::VALID_MODULES, TRUE))) {
       return $this->json(['status' => 'error', 'message' => 'Invalid module_ref parameter.'], 400);
     }
 
-    $fileType = $request->query->get('file_type');
-    if ($fileType !== NULL && $fileType !== '' && !in_array($fileType, self::VALID_TYPES, TRUE)) {
+    $typeParam = $this->readQueryScalar($request, 'file_type');
+    if (!$typeParam['valid'] || ($typeParam['value'] !== '' && !in_array($typeParam['value'], self::VALID_TYPES, TRUE))) {
       return $this->json(['status' => 'error', 'message' => 'Invalid file_type parameter.'], 400);
+    }
+
+    $tagParam = $this->readQueryScalar($request, 'tags');
+    if (!$tagParam['valid']) {
+      return $this->json(['status' => 'error', 'message' => 'Invalid tags parameter.'], 400);
     }
 
     $query = $this->database->select('ee_media_assets', 'm')
@@ -189,15 +214,15 @@ class EeMediaController extends ControllerBase {
       ->condition('m.is_public', 1)
       ->orderBy('m.created', 'DESC');
 
-    if ($moduleRef !== NULL && $moduleRef !== '') {
-      $query->condition('m.module_ref', $moduleRef);
+    if ($moduleParam['value'] !== '') {
+      $query->condition('m.module_ref', $moduleParam['value']);
     }
 
-    if ($fileType !== NULL && $fileType !== '') {
-      $query->condition('m.file_type', $fileType);
+    if ($typeParam['value'] !== '') {
+      $query->condition('m.file_type', $typeParam['value']);
     }
 
-    $tag = trim((string) $request->query->get('tags', ''));
+    $tag = trim($tagParam['value']);
     if ($tag !== '') {
       $query->condition('m.tags', '%' . $this->database->escapeLike($tag) . '%', 'LIKE');
     }
@@ -244,6 +269,11 @@ class EeMediaController extends ControllerBase {
       return $this->json(['status' => 'error', 'message' => 'Invalid limit parameter.'], 400);
     }
 
+    $refIdParam = $this->readQueryScalar($request, 'ref_id');
+    if (!$refIdParam['valid'] || ($refIdParam['present'] && $refIdParam['value'] !== '' && !ctype_digit($refIdParam['value']))) {
+      return $this->json(['status' => 'error', 'message' => 'Invalid ref_id parameter.'], 400);
+    }
+
     $query = $this->database->select('ee_media_assets', 'm')
       ->fields('m')
       ->condition('m.status', 1)
@@ -251,14 +281,8 @@ class EeMediaController extends ControllerBase {
       ->condition('m.module_ref', $module_ref)
       ->orderBy('m.created', 'DESC');
 
-    if ($request->query->has('ref_id')) {
-      $refId = (string) $request->query->get('ref_id', '');
-      if ($refId !== '') {
-        if (!ctype_digit($refId)) {
-          return $this->json(['status' => 'error', 'message' => 'Invalid ref_id parameter.'], 400);
-        }
-        $query->condition('m.ref_id', (int) $refId);
-      }
+    if ($refIdParam['present'] && $refIdParam['value'] !== '') {
+      $query->condition('m.ref_id', (int) $refIdParam['value']);
     }
 
     $query->range(0, $limit);
